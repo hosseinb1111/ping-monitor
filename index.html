@@ -2,1927 +2,602 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b12'/%3E%3Cpath d='M10 34h10l5-16 9 30 6-18h14' fill='none' stroke='%2355e6ff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='10' cy='34' r='3' fill='%2355e6ff'/%3E%3Ccircle cx='54' cy='30' r='3' fill='%239d8cff'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Browser-side response times to popular internet services, refreshed every five seconds.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a0e16'/%3E%3Cpath d='M10 34h10l5-16 9 30 6-18h14' fill='none' stroke='%236fd6e0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <title>Network Monitor</title>
-
 <style>
-/* =========================================================
-   RESET
-========================================================= */
-
-* {
-    box-sizing: border-box;
-}
-
+/* ==========================================================
+   TOKENS
+   Light is the default. Dark applies when the system prefers it,
+   or when the user chooses it (data-theme="dark"). The user's
+   explicit choice ("light") overrides the system setting.
+   Contrast ratios are noted on each token pair.
+   ========================================================== */
 :root {
-    --bg: #06080d;
-    --panel: rgba(15, 20, 30, 0.78);
-    --border: rgba(255, 255, 255, 0.08);
-
-    --text: #f5f7fa;
-    --muted: #7f8999;
-
-    --blue: #4da3ff;
-    --green: #35e89a;
-    --yellow: #ffc857;
-    --red: #ff5d73;
-
-    --glow-blue: rgba(77, 163, 255, .45);
-    --glow-green: rgba(53, 232, 154, .45);
+  --bg: #fcfcfb;               /* page */
+  --surface: #ffffff;          /* cards, panel */
+  --wash: #f6f6f3;             /* status pill, footer chips */
+  --ink: #2e2c27;              /* 13.9:1 on surface */
+  --ink-soft: #6b6a63;         /* 5.4:1 on surface */
+  --hairline: #e4e3dc;         /* decorative borders */
+  --accent: #a9482a;           /* 5.8:1 as text on surface */
+  --accent-fill: #c6613f;      /* decorative (packets, YOU ring) */
+  --healthy: #23744f;          /* 5.7:1 */
+  --slow: #8a5f00;             /* 5.7:1 */
+  --offline: #b23a2e;          /* 5.9:1 */
+  --btn-bg: #2e2c27;           /* GitHub button fill */
+  --btn-ink: #ffffff;          /* 13.9:1 on btn-bg */
+  --focus: #a9482a;
+  --shadow: 0 1px 0 rgba(46,44,39,.04), 0 24px 60px -36px rgba(46,44,39,.25);
+  --sky-a: #ffffff; --sky-b: #f6f6f3;
+  color-scheme: light;
 }
 
-html,
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a0e16;
+    --surface: #121927;
+    --wash: #18202f;
+    --ink: #e7ecf5;            /* 14.8:1 */
+    --ink-soft: #9aa5bb;       /* 7.1:1 */
+    --hairline: #222c3f;
+    --accent: #6fd6e0;         /* 10.4:1 */
+    --accent-fill: #6fd6e0;
+    --healthy: #4fdb9a;        /* 10.0:1 */
+    --slow: #f2c462;           /* 10.8:1 */
+    --offline: #ff8593;        /* 7.6:1 */
+    --btn-bg: #6fd6e0;
+    --btn-ink: #0a0e16;        /* 11.4:1 on btn-bg */
+    --focus: #6fd6e0;
+    --shadow: 0 0 0 1px rgba(255,255,255,.02), 0 30px 70px -30px rgba(0,0,0,.8);
+    --sky-a: #151e2e; --sky-b: #0a0e16;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0a0e16;
+  --surface: #121927;
+  --wash: #18202f;
+  --ink: #e7ecf5;
+  --ink-soft: #9aa5bb;
+  --hairline: #222c3f;
+  --accent: #6fd6e0;
+  --accent-fill: #6fd6e0;
+  --healthy: #4fdb9a;
+  --slow: #f2c462;
+  --offline: #ff8593;
+  --btn-bg: #6fd6e0;
+  --btn-ink: #0a0e16;
+  --focus: #6fd6e0;
+  --shadow: 0 0 0 1px rgba(255,255,255,.02), 0 30px 70px -30px rgba(0,0,0,.8);
+  --sky-a: #151e2e; --sky-b: #0a0e16;
+  color-scheme: dark;
+}
+
+/* ==========================================================
+   BASE
+   ========================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
 body {
-    margin: 0;
-    min-height: 100%;
+  font: 16px/1.55 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color .35s ease, color .35s ease;
 }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 10px; }
+.sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: 12px; top: -100px; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; z-index: 10; }
+.skip:focus { top: 12px; }
 
-body {
-    min-height: 100vh;
+.app { width: min(1200px, 92vw); margin: 0 auto; padding: 44px 0 36px; }
 
-    font-family:
-        Inter,
-        ui-sans-serif,
-        system-ui,
-        -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        sans-serif;
-
-    color: var(--text);
-
-    background:
-        radial-gradient(
-            circle at 50% -10%,
-            rgba(55, 125, 255, .16),
-            transparent 40%
-        ),
-        radial-gradient(
-            circle at 100% 100%,
-            rgba(80, 40, 255, .08),
-            transparent 35%
-        ),
-        var(--bg);
-}
-
-
-/* =========================================================
-   APP
-========================================================= */
-
-.app {
-    width: min(1450px, 94vw);
-    margin: auto;
-    padding: 45px 0 60px;
-}
-
-
-/* =========================================================
+/* ==========================================================
    HEADER
-========================================================= */
-
+   ========================================================== */
 .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    margin-bottom: 30px;
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 20px; flex-wrap: wrap; margin-bottom: 26px;
 }
-
-.title-area h1 {
-    margin: 0;
-
-    font-size: clamp(28px, 4vw, 42px);
-    font-weight: 750;
-    letter-spacing: -1.5px;
+.header h1 {
+  margin: 0;
+  font: 600 clamp(30px, 4.2vw, 44px)/1.05 ui-sans-serif, -apple-system, "Segoe UI", Inter, sans-serif;
+  letter-spacing: -.03em;
 }
+.header p { margin: 10px 0 0; color: var(--ink-soft); font-size: 15px; }
+.controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
-.title-area p {
-    margin: 8px 0 0;
-
-    color: var(--muted);
-    font-size: 14px;
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--hairline); background: var(--surface); color: var(--ink);
+  font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease, transform .15s ease;
 }
+.btn:hover { border-color: var(--ink-soft); }
+.btn:active { transform: scale(.98); }
+.btn svg { width: 12px; height: 12px; fill: currentColor; flex: 0 0 auto; }
 
-
-/* =========================================================
-   CONTROLS
-========================================================= */
-
-.controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+.status {
+  display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 16px;
+  border-radius: 999px; background: var(--wash); border: 1px solid var(--hairline);
+  color: var(--healthy); font-size: 13px; font-weight: 600;
 }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.status.live .status-dot { animation: breathe 2.4s ease-in-out infinite; }
+.status.paused { color: var(--slow); }
 
-.monitor-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-
-    padding: 9px 15px;
-
-    border: 1px solid rgba(255, 255, 255, .1);
-    border-radius: 10px;
-
-    background: rgba(255, 255, 255, .045);
-
-    color: #e9edf3;
-
-    font: inherit;
-    font-size: 12px;
-    font-weight: 600;
-
-    cursor: pointer;
-
-    transition:
-        background .2s ease,
-        border-color .2s ease,
-        transform .15s ease;
+/* Theme toggle: icon-only, labelled for screen readers */
+.theme-btn {
+  width: 44px; height: 44px; padding: 0; justify-content: center;
+  border-radius: 50%;
 }
+.theme-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-.monitor-btn:hover {
-    background: rgba(255, 255, 255, .08);
-    border-color: rgba(255, 255, 255, .18);
+/* ==========================================================
+   GITHUB BUTTON
+   A labelled pill with the mark, a name, and an external-link cue.
+   Hover: fill inverts. Focus: visible ring. Touch target: 44px.
+   ========================================================== */
+.gh-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 0 16px 0 13px; border-radius: 999px;
+  background: var(--btn-bg); color: var(--btn-ink);
+  font-size: 14px; font-weight: 600; text-decoration: none;
+  transition: transform .2s ease, box-shadow .2s ease, opacity .2s ease;
 }
+.gh-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -12px var(--btn-bg); }
+.gh-btn:active { transform: translateY(0) scale(.98); }
+.gh-btn svg.mark { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
+.gh-btn .ext { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .7; transition: transform .2s ease, opacity .2s ease; }
+.gh-btn:hover .ext { transform: translate(2px, -2px); opacity: 1; }
 
-.monitor-btn:active {
-    transform: scale(.96);
+/* ==========================================================
+   PANEL
+   ========================================================== */
+.panel {
+  position: relative; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--hairline);
+  border-radius: 24px; box-shadow: var(--shadow);
 }
+.map { display: block; width: 100%; height: auto; min-height: 520px; }
+.sky { fill: url(#sky); }
 
-.btn-icon {
-    font-size: 13px;
-    line-height: 1;
+
+.link { stroke: var(--hairline); stroke-width: 2; }
+.link-live { stroke: var(--ink-soft); stroke-opacity: .5; stroke-width: 1.5; stroke-dasharray: 3 8; animation: dash 2.6s linear infinite; }
+.packet { fill: var(--accent-fill); }
+
+.you-ring { fill: none; stroke: var(--accent-fill); stroke-opacity: .35; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: ring 2.8s ease-in-out infinite; }
+.you-node { fill: var(--surface); stroke: var(--accent-fill); stroke-width: 2; }
+.you-label { fill: var(--ink); font: 700 14px ui-sans-serif, system-ui, sans-serif; letter-spacing: .06em; text-anchor: middle; }
+.you-sub { fill: var(--ink-soft); font: 500 10px ui-sans-serif, system-ui, sans-serif; letter-spacing: .14em; text-anchor: middle; }
+
+.site-node { fill: var(--surface); stroke: var(--hairline); stroke-width: 2; transition: stroke .3s ease; }
+.site-node.healthy { stroke: var(--healthy); }
+.site-node.slow { stroke: var(--slow); }
+.site-node.offline { stroke: var(--offline); }
+.site-name { fill: var(--ink); font: 600 13px ui-sans-serif, system-ui, sans-serif; text-anchor: middle; }
+.site-ping { fill: var(--ink-soft); font: 500 11px ui-monospace, Menlo, Consolas, monospace; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.site-ping.healthy { fill: var(--healthy); }
+.site-ping.slow { fill: var(--slow); }
+.site-ping.offline { fill: var(--offline); }
+
+/* Bottom bar, stats, details */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 16px 22px; border-top: 1px solid var(--hairline); }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--ink-soft); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.legend .healthy { color: var(--healthy); }
+.legend .slow { color: var(--slow); }
+.legend .offline { color: var(--offline); }
+.note { font-size: 13px; color: var(--ink-soft); }
+
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--hairline); }
+.stat { padding: 20px 22px; border-right: 1px solid var(--hairline); }
+.stat:last-child { border-right: 0; }
+.stat dt { font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+.stat dd { margin: 6px 0 0; font-size: clamp(20px, 2.2vw, 28px); font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+.details { border-top: 1px solid var(--hairline); padding: 0 22px; }
+.details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent); font-size: 14px; font-weight: 600; }
+.details table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 0 0 16px; }
+.details th, .details td { text-align: left; padding: 10px 0; border-top: 1px solid var(--hairline); }
+.details th { color: var(--ink-soft); font-weight: 600; font-size: 12px; }
+.details td:last-child, .details th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+.footer { margin-top: 22px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; color: var(--ink-soft); font-size: 13px; }
+.footer .credit { color: var(--ink); font-weight: 600; }
+
+@keyframes dash { to { stroke-dashoffset: -22; } }
+@keyframes ring { 0%, 100% { opacity: .25; transform: scale(1); } 50% { opacity: .6; transform: scale(1.05); } }
+@keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+
+@media (max-width: 820px) {
+  .map { min-height: 440px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat:nth-child(2) { border-right: 0; }
+  .stat:nth-child(-n+2) { border-bottom: 1px solid var(--hairline); }
 }
-
-
-/* =========================================================
-   LIVE STATUS
-========================================================= */
-
-.live {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-
-    padding: 9px 14px;
-
-    border: 1px solid rgba(53, 232, 154, .2);
-    border-radius: 999px;
-
-    background: rgba(53, 232, 154, .06);
-
-    color: var(--green);
-
-    font-size: 12px;
-    font-weight: 600;
+@media (max-width: 560px) {
+  .app { padding-top: 28px; }
+  .map { min-height: 380px; }
+  .stats { grid-template-columns: 1fr; }
+  .stat { border-right: 0; border-bottom: 1px solid var(--hairline); }
+  .stat:last-child { border-bottom: 0; }
+  .gh-btn .label-long { display: none; }
+  .legend { gap: 12px; }
 }
-
-.live-dot {
-    width: 7px;
-    height: 7px;
-
-    border-radius: 50%;
-
-    background: var(--green);
-
-    box-shadow:
-        0 0 0 4px rgba(53, 232, 154, .08),
-        0 0 12px var(--green);
-
-    animation: pulse 1.8s infinite;
-}
-
-
-/* =========================================================
-   PAUSED STATE
-========================================================= */
-
-.controls.paused .live {
-    border-color: rgba(255, 200, 87, .2);
-    background: rgba(255, 200, 87, .06);
-
-    color: var(--yellow);
-}
-
-.controls.paused .live-dot {
-    background: var(--yellow);
-
-    box-shadow:
-        0 0 0 4px rgba(255, 200, 87, .08),
-        0 0 12px rgba(255, 200, 87, .7);
-
-    animation: none;
-}
-
-
-/* =========================================================
-   NETWORK PANEL
-========================================================= */
-
-.network-panel {
-    position: relative;
-
-    overflow: hidden;
-
-    border: 1px solid var(--border);
-    border-radius: 24px;
-
-    background:
-        linear-gradient(
-            145deg,
-            rgba(18, 25, 37, .88),
-            rgba(8, 11, 17, .92)
-        );
-
-    box-shadow:
-        0 30px 80px rgba(0, 0, 0, .35),
-        inset 0 1px rgba(255, 255, 255, .03);
-}
-
-
-/* =========================================================
-   BACKGROUND GRID
-========================================================= */
-
-.network-panel::before {
-    content: "";
-
-    position: absolute;
-    inset: 0;
-
-    background-image:
-        linear-gradient(
-            rgba(255,255,255,.018) 1px,
-            transparent 1px
-        ),
-        linear-gradient(
-            90deg,
-            rgba(255,255,255,.018) 1px,
-            transparent 1px
-        );
-
-    background-size: 32px 32px;
-
-    mask-image:
-        linear-gradient(
-            to bottom,
-            black,
-            transparent 90%
-        );
-
-    pointer-events: none;
-}
-
-
-/* =========================================================
-   SVG
-========================================================= */
-
-.network {
-    width: 100%;
-    display: block;
-}
-
-svg {
-    width: 100%;
-    height: auto;
-
-    min-height: 650px;
-
-    display: block;
-}
-
-
-/* =========================================================
-   CONNECTIONS
-========================================================= */
-
-.connection {
-    stroke: rgba(110, 135, 170, .18);
-    stroke-width: 2;
-}
-
-.connection-active {
-    stroke: rgba(77, 163, 255, .35);
-    stroke-width: 2;
-
-    stroke-dasharray: 5 9;
-
-    animation:
-        dash 2.5s linear infinite;
-}
-
-
-/* =========================================================
-   USER NODE
-========================================================= */
-
-.user-ring {
-    fill: none;
-
-    stroke: rgba(77, 163, 255, .15);
-    stroke-width: 2;
-
-    animation:
-        ringPulse 2.5s infinite;
-}
-
-.user-node {
-    fill: #101b2b;
-
-    stroke: var(--blue);
-    stroke-width: 2;
-
-    filter:
-        drop-shadow(
-            0 0 18px var(--glow-blue)
-        );
-}
-
-.user-text {
-    fill: white;
-
-    font-size: 15px;
-    font-weight: 700;
-
-    text-anchor: middle;
-}
-
-.user-subtext {
-    fill: var(--muted);
-
-    font-size: 11px;
-
-    text-anchor: middle;
-}
-
-
-/* =========================================================
-   WEBSITE NODES
-========================================================= */
-
-.site-node {
-    fill: #0d131d;
-
-    stroke: rgba(255,255,255,.12);
-    stroke-width: 1.5;
-
-    transition:
-        stroke .25s,
-        filter .25s;
-}
-
-.site-node.online {
-    stroke: var(--green);
-
-    filter:
-        drop-shadow(
-            0 0 10px var(--glow-green)
-        );
-}
-
-.site-node.slow {
-    stroke: var(--yellow);
-}
-
-.site-node.offline {
-    stroke: var(--red);
-
-    filter:
-        drop-shadow(
-            0 0 10px rgba(255,93,115,.3)
-        );
-}
-
-
-/* =========================================================
-   WEBSITE TEXT
-========================================================= */
-
-.site-name {
-    fill: #eef2f7;
-
-    font-size: 13px;
-    font-weight: 650;
-
-    text-anchor: middle;
-}
-
-.site-ping {
-    fill: var(--muted);
-
-    font-size: 11px;
-
-    text-anchor: middle;
-}
-
-
-/* =========================================================
-   PACKETS
-========================================================= */
-
-.packet {
-    fill: #65b7ff;
-
-    filter:
-        drop-shadow(
-            0 0 6px #4da3ff
-        );
-}
-
-
-/* =========================================================
-   STATISTICS
-========================================================= */
-
-.stats {
-    display: grid;
-
-    grid-template-columns:
-        repeat(4, 1fr);
-
-    border-top: 1px solid var(--border);
-}
-
-.stat {
-    padding: 20px 24px;
-
-    border-right:
-        1px solid var(--border);
-}
-
-.stat:last-child {
-    border-right: 0;
-}
-
-.stat-label {
-    color: var(--muted);
-
-    font-size: 11px;
-    text-transform: uppercase;
-
-    letter-spacing: .7px;
-}
-
-.stat-value {
-    margin-top: 5px;
-
-    font-size: 22px;
-    font-weight: 700;
-}
-
-
-/* =========================================================
-   ANIMATIONS
-========================================================= */
-
-@keyframes pulse {
-    0%, 100% {
-        transform: scale(1);
-        opacity: 1;
-    }
-
-    50% {
-        transform: scale(.65);
-        opacity: .55;
-    }
-}
-
-@keyframes ringPulse {
-    0%, 100% {
-        opacity: .25;
-        transform: scale(1);
-    }
-
-    50% {
-        opacity: .7;
-        transform: scale(1.06);
-    }
-}
-
-@keyframes dash {
-    to {
-        stroke-dashoffset: -28;
-    }
-}
-
-
-/* =========================================================
-   RESPONSIVE
-========================================================= */
-
-@media (max-width: 800px) {
-
-    .app {
-        width: 96vw;
-        padding-top: 25px;
-    }
-
-    .header {
-        align-items: flex-start;
-        gap: 15px;
-    }
-
-    .controls {
-        flex-direction: column;
-        align-items: flex-end;
-    }
-
-    .live {
-        font-size: 10px;
-        padding: 7px 10px;
-    }
-
-    svg {
-        min-height: 500px;
-    }
-
-    .stats {
-        grid-template-columns:
-            repeat(2, 1fr);
-    }
-
-    .stat:nth-child(2) {
-        border-right: 0;
-    }
-
-    .stat:nth-child(-n+2) {
-        border-bottom:
-            1px solid var(--border);
-    }
-}
-
-@media (max-width: 500px) {
-
-    .header {
-        flex-direction: column;
-    }
-
-    .controls {
-        width: 100%;
-
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-    }
-
-    .title-area h1 {
-        font-size: 30px;
-    }
-
-    .stats {
-        grid-template-columns: 1fr;
-    }
-
-    .stat {
-        border-right: 0;
-        border-bottom:
-            1px solid var(--border);
-    }
-
-    .stat:last-child {
-        border-bottom: 0;
-    }
-}
-
-
-/* =========================================================
-   FOOTER CREDIT
-========================================================= */
-
-.footer-bottom {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin-top: 20px;
-    padding-top: 18px;
-    border-top: 1px solid var(--border);
-    color: var(--muted);
-    font-size: .7rem;
-    line-height: 1.7;
-    text-align: center;
-}
-
-.footer-bottom .heart,
-.footer-bottom .coffee {
-    display: inline-block;
-    font-size: 1em;
-    line-height: 1;
-    transform-origin: center;
-}
-
-.footer-bottom .heart {
-    animation: heart-beat 1.8s ease-in-out infinite;
-}
-
-@keyframes heart-beat {
-    0%, 100% { transform: scale(1); }
-    15%      { transform: scale(1.25); }
-    30%      { transform: scale(1); }
-    45%      { transform: scale(1.15); }
-}
-
-.footer-bottom .coffee {
-    animation: coffee-bob 2.6s ease-in-out infinite;
-}
-
-@keyframes coffee-bob {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    40%      { transform: translateY(-2px) rotate(-6deg); }
-    70%      { transform: translateY(0) rotate(3deg); }
-}
-
-.footer-bottom .credit-name {
-    color: var(--text);
-    font-weight: 700;
-}
-
-.github-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 26px;
-    height: 26px;
-    margin-left: 2px;
-    color: var(--text);
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 50%;
-    text-decoration: none;
-    transition: transform .22s ease, background .22s ease,
-                color .22s ease, border-color .22s ease,
-                box-shadow .22s ease;
-}
-
-.github-link:hover {
-    transform: scale(1.12) translateY(-1px);
-    background: var(--blue);
-    color: var(--bg);
-    border-color: var(--blue);
-    box-shadow: 0 0 14px var(--glow-blue);
-}
-
-.github-link:active {
-    transform: scale(0.94);
-}
-
-.github-link:focus-visible {
-    outline: 2px solid var(--blue);
-    outline-offset: 3px;
-}
-
-.github-link svg {
-    display: block;
-    width: 14px;
-    height: 14px;
-    min-height: 0;   /* overrides the page's global svg { min-height: 650px } */
-    fill: currentColor;
-}
-
-@media (max-width: 400px) {
-    .footer-bottom {
-        font-size: .65rem;
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .footer-bottom .heart,
-    .footer-bottom .coffee {
-        animation: none !important;
-    }
-
-    .github-link {
-        transition: none !important;
-    }
+  .link-live, .you-ring, .status.live .status-dot { animation: none; }
+  .packet-group { display: none; }
+  .btn, .gh-btn, .site-node, body { transition: none; }
 }
-
+@media (forced-colors: active) {
+  .site-node, .link, .link-live, .you-node, .panel, .btn, .gh-btn { border-color: CanvasText; stroke: CanvasText; }
+  .gh-btn, .btn { forced-color-adjust: none; }
+}
 </style>
 </head>
-
-
 <body>
 
-<div class="app">
-
-
-    <!-- =====================================================
-         HEADER
-    ====================================================== -->
-
-    <header class="header">
-
-        <div class="title-area">
-
-            <h1>
-                Network Monitor
-            </h1>
-
-            <p>
-                Browser-side latency to popular internet services
-            </p>
-
-        </div>
-
-
-        <div class="controls">
-
-            <button
-                id="monitor-toggle"
-                class="monitor-btn"
-                type="button"
-            >
-                <span class="btn-icon">
-                    Ⅱ
-                </span>
-
-                <span id="monitor-text">
-                    Pause
-                </span>
-            </button>
-
-
-            <div
-                class="live"
-                id="live-indicator"
-            >
-                <span class="live-dot"></span>
-
-                LIVE MONITORING
-            </div>
-
-        </div>
-
-    </header>
-
-
-
-    <!-- =====================================================
-         NETWORK PANEL
-    ====================================================== -->
-
-    <section class="network-panel">
-
-
-        <svg
-            class="network"
-            viewBox="0 0 1200 700"
-            preserveAspectRatio="xMidYMid meet"
-        >
-
-
-            <!-- =================================================
-                 CONNECTION LINES
-            ================================================== -->
-
-            <g id="connections">
-
-                <line
-                    class="connection"
-                    x1="600"
-                    y1="303"
-                    x2="600"
-                    y2="108"
-                />
-
-                <line
-                    class="connection"
-                    x1="555"
-                    y1="330"
-                    x2="258"
-                    y2="150"
-                />
-
-                <line
-                    class="connection"
-                    x1="555"
-                    y1="370"
-                    x2="258"
-                    y2="550"
-                />
-
-                <line
-                    class="connection"
-                    x1="645"
-                    y1="330"
-                    x2="942"
-                    y2="150"
-                />
-
-                <line
-                    class="connection"
-                    x1="645"
-                    y1="370"
-                    x2="942"
-                    y2="550"
-                />
-
-                <line
-                    class="connection"
-                    x1="553"
-                    y1="350"
-                    x2="188"
-                    y2="350"
-                />
-
-                <line
-                    class="connection"
-                    x1="647"
-                    y1="350"
-                    x2="1012"
-                    y2="350"
-                />
-
-                <line
-                    class="connection"
-                    x1="580"
-                    y1="315"
-                    x2="420"
-                    y2="108"
-                />
-
-                <line
-                    class="connection"
-                    x1="620"
-                    y1="315"
-                    x2="780"
-                    y2="108"
-                />
-
-                <line
-                    class="connection"
-                    x1="580"
-                    y1="385"
-                    x2="420"
-                    y2="592"
-                />
-
-                <line
-                    class="connection"
-                    x1="620"
-                    y1="385"
-                    x2="780"
-                    y2="592"
-                />
-
-            </g>
-
-
-            <!-- =================================================
-                 ACTIVE CONNECTIONS
-            ================================================== -->
-
-            <g>
-
-                <line
-                    class="connection-active"
-                    x1="600"
-                    y1="303"
-                    x2="600"
-                    y2="108"
-                />
-
-                <line
-                    class="connection-active"
-                    x1="555"
-                    y1="330"
-                    x2="258"
-                    y2="150"
-                />
-
-                <line
-                    class="connection-active"
-                    x1="645"
-                    y1="330"
-                    x2="942"
-                    y2="150"
-                />
-
-                <line
-                    class="connection-active"
-                    x1="555"
-                    y1="370"
-                    x2="258"
-                    y2="550"
-                />
-
-                <line
-                    class="connection-active"
-                    x1="645"
-                    y1="370"
-                    x2="942"
-                    y2="550"
-                />
-
-            </g>
-
-
-            <!-- =================================================
-                 ANIMATED PACKETS
-            ================================================== -->
-
-            <circle
-                class="packet"
-                r="5"
-            >
-                <animateMotion
-                    dur="1.4s"
-                    repeatCount="indefinite"
-                    path="M600 303 L600 108"
-                />
-            </circle>
-
-
-            <circle
-                class="packet"
-                r="5"
-            >
-                <animateMotion
-                    dur="1.7s"
-                    repeatCount="indefinite"
-                    path="M555 330 L258 150"
-                />
-            </circle>
-
-
-            <circle
-                class="packet"
-                r="5"
-            >
-                <animateMotion
-                    dur="1.9s"
-                    repeatCount="indefinite"
-                    path="M645 330 L942 150"
-                />
-            </circle>
-
-
-            <circle
-                class="packet"
-                r="2"
-            >
-                <animateMotion
-                    dur="2.0s"
-                    repeatCount="indefinite"
-                    path="M555 370 L258 550"
-                />
-            </circle>
-
-
-            <circle
-                class="packet"
-                r="5"
-            >
-                <animateMotion
-                    dur="2.2s"
-                    repeatCount="indefinite"
-                    path="M645 370 L942 550"
-                />
-            </circle>
-
-
-            <!-- =================================================
-                 USER
-            ================================================== -->
-
-            <circle
-                class="user-ring"
-                cx="600"
-                cy="350"
-                r="65"
-            />
-
-
-            <circle
-                class="user-node"
-                cx="600"
-                cy="350"
-                r="47"
-            />
-
-
-            <text
-                class="user-text"
-                x="600"
-                y="348"
-            >
-                YOU
-            </text>
-
-
-            <text
-                class="user-subtext"
-                x="600"
-                y="368"
-            >
-                BROWSER
-            </text>
-
-
-
-            <!-- =================================================
-                 CLOUDFLARE
-            ================================================== -->
-
-            <g id="node-cloudflare">
-
-                <circle
-                    class="site-node"
-                    cx="600"
-                    cy="70"
-                    r="38"
-                />
-
-                <text
-                    class="site-name"
-                    x="600"
-                    y="66"
-                >
-                    Cloudflare
-                </text>
-
-                <text
-                    class="site-ping"
-                    x="600"
-                    y="84"
-                    id="ping-cloudflare"
-                >
-                    --
-                </text>
-
-            </g>
-
-
-
-            <!-- =================================================
-                 GOOGLE
-            ================================================== -->
-
-            <g id="node-google">
-
-                <circle
-                    class="site-node"
-                    cx="220"
-                    cy="120"
-                    r="38"
-                />
-
-                <text
-                    class="site-name"
-                    x="220"
-                    y="116"
-                >
-                    Google
-                </text>
-
-                <text
-                    class="site-ping"
-                    x="220"
-                    y="134"
-                    id="ping-google"
-                >
-                    --
-                </text>
-
-            </g>
-
-
-
-            <!-- =================================================
-                 GITHUB
-            ================================================== -->
-
-            <g id="node-github">
-
-                <circle
-                    class="site-node"
-                    cx="220"
-                    cy="580"
-                    r="38"
-                />
-
-                <text
-                    class="site-name"
-                    x="220"
-                    y="576"
-                >
-                    GitHub
-                </text>
-
-                <text
-                    class="site-ping"
-                    x="220"
-                    y="594"
-                    id="ping-github"
-                >
-                    --
-                </text>
-
-            </g>
-
-
-
-            <!-- =================================================
-                 DISCORD
-            ================================================== -->
-
-            <g id="node-discord">
-
-                <circle
-                    class="site-node"
-                    cx="980"
-                    cy="120"
-                    r="38"
-                />
-
-                <text
-                    class="site-name"
-                    x="980"
-                    y="116"
-                >
-                    Discord
-                </text>
-
-                <text
-                    class="site-ping"
-                    x="980"
-                    y="134"
-                    id="ping-discord"
-                >
-                    --
-                </text>
-
-            </g>
-
-
-
-            <!-- =================================================
-                 WIKIPEDIA
-            ================================================== -->
-
-            <g id="node-wikipedia">
-
-                <circle
-                    class="site-node"
-                    cx="980"
-                    cy="580"
-                    r="38"
-                />
-
-                <text
-                    class="site-name"
-                    x="980"
-                    y="576"
-                >
-                    Wikipedia
-                </text>
-
-                <text
-                    class="site-ping"
-                    x="980"
-                    y="594"
-                    id="ping-wikipedia"
-                >
-                    --
-                </text>
-
-            </g>
-
-
-
-            <!-- =================================================
-                 MICROSOFT
-            ================================================== -->
-
-            <g id="node-microsoft">
-
-                <circle
-                    class="site-node"
-                    cx="420"
-                    cy="70"
-                    r="38"
-                />
-
-                <text
-                    class="site-name"
-                    x="420"
-                    y="66"
-                >
-                    Microsoft
-                </text>
-
-                <text
-                    class="site-ping"
-                    x="420"
-                    y="84"
-                    id="ping-microsoft"
-                >
-                    --
-                </text>
-
-            </g>
-
-
-
-            <!-- =================================================
-                 APPLE
-            ================================================== -->
-
-            <g id="node-apple">
-
-                <circle
-                    class="site-node"
-                    cx="780"
-                    cy="70"
-                    r="38"
-                />
-
-                <text
-                    class="site-name"
-                    x="780"
-                    y="66"
-                >
-                    Apple
-                </text>
-
-                <text
-                    class="site-ping"
-                    x="780"
-                    y="84"
-                    id="ping-apple"
-                >
-                    --
-                </text>
-
-            </g>
-
-
-
-            <!-- =================================================
-                 AMAZON
-            ================================================== -->
-
-            <g id="node-amazon">
-
-                <circle
-                    class="site-node"
-                    cx="420"
-                    cy="630"
-                    r="38"
-                />
-
-                <text
-                    class="site-name"
-                    x="420"
-                    y="626"
-                >
-                    Amazon
-                </text>
-
-                <text
-                    class="site-ping"
-                    x="420"
-                    y="644"
-                    id="ping-amazon"
-                >
-                    --
-                </text>
-
-            </g>
-
-
-
-            <!-- =================================================
-                 OPENAI
-            ================================================== -->
-
-            <g id="node-openai">
-
-                <circle
-                    class="site-node"
-                    cx="780"
-                    cy="630"
-                    r="38"
-                />
-
-                <text
-                    class="site-name"
-                    x="780"
-                    y="626"
-                >
-                    OpenAI
-                </text>
-
-                <text
-                    class="site-ping"
-                    x="780"
-                    y="644"
-                    id="ping-openai"
-                >
-                    --
-                </text>
-
-            </g>
-
-        </svg>
-
-
-
-        <!-- =====================================================
-             STATISTICS
-        ====================================================== -->
-
-        <div class="stats">
-
-            <div class="stat">
-
-                <div class="stat-label">
-                    Online
-                </div>
-
-                <div
-                    class="stat-value"
-                    id="online-count"
-                >
-                    --
-                </div>
-
-            </div>
-
-
-            <div class="stat">
-
-                <div class="stat-label">
-                    Average Latency
-                </div>
-
-                <div
-                    class="stat-value"
-                    id="average-ping"
-                >
-                    --
-                </div>
-
-            </div>
-
-
-            <div class="stat">
-
-                <div class="stat-label">
-                    Fastest
-                </div>
-
-                <div
-                    class="stat-value"
-                    id="fastest-ping"
-                >
-                    --
-                </div>
-
-            </div>
-
-
-            <div class="stat">
-
-                <div class="stat-label">
-                    Last Check
-                </div>
-
-                <div
-                    class="stat-value"
-                    id="last-check"
-                >
-                    --
-                </div>
-
-            </div>
-
-        </div>
-
-    </section>
-
-    <div class="footer-bottom">
-      <span>Created with</span>
-      <span class="heart" role="img" aria-label="love">❤️</span>
-      <span>&amp;</span>
-      <span class="coffee" role="img" aria-label="coffee">☕</span>
-      <span>by</span>
-      <span class="credit-name">Hossein Seyed Bagheri</span>
-      <a
-        class="github-link"
-        href="https://github.com/hosseinb1111/ping-monitor"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="View project on GitHub"
-        title="View on GitHub"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"
-             aria-hidden="true" focusable="false">
-          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
-        </svg>
-      </a>
-    </div>
-
-</div>
-
-
-
+<!-- ==========================================================
+     CONFIG: edit targets and thresholds here.
+     Requests run in the visitor's browser, not on a server.
+     ========================================================== -->
 <script>
-
-/* =========================================================
-   TARGETS
-
-   These requests are made directly from the USER'S
-   BROWSER.
-
-   The Cloudflare Worker/server is NOT performing
-   these latency tests.
-========================================================= */
-
-const targets = {
-
-    cloudflare:
-        "https://www.cloudflare.com/cdn-cgi/trace",
-
-    google:
-        "https://www.google.com/favicon.ico",
-
-    github:
-        "https://github.com/favicon.ico",
-
-    discord:
-        "https://discord.com/assets/icon-192.png",
-
-    wikipedia:
-        "https://www.wikipedia.org/static/favicon/wikipedia.ico",
-
-    microsoft:
-        "https://www.microsoft.com/favicon.ico",
-
-    apple:
-        "https://www.apple.com/favicon.ico",
-
-    amazon:
-        "https://www.amazon.com/favicon.ico",
-
-    openai:
-        "https://openai.com/favicon.ico"
+window.MONITOR = {
+  intervalMs: 5000,
+  timeoutMs: 4000,
+  healthyBelowMs: 120,
+  repo: "https://github.com/hosseinb1111/ping-monitor",
+  targets: [
+    { id: "cloudflare", name: "Cloudflare", url: "https://www.cloudflare.com/cdn-cgi/trace" },
+    { id: "google",     name: "Google",     url: "https://www.google.com/favicon.ico" },
+    { id: "github",     name: "GitHub",     url: "https://github.com/favicon.ico" },
+    { id: "discord",    name: "Discord",    url: "https://discord.com/assets/icon-192.png" },
+    { id: "wikipedia",  name: "Wikipedia",  url: "https://www.wikipedia.org/static/favicon/wikipedia.ico" },
+    { id: "microsoft",  name: "Microsoft",  url: "https://www.microsoft.com/favicon.ico" },
+    { id: "apple",      name: "Apple",      url: "https://www.apple.com/favicon.ico" },
+    { id: "amazon",     name: "Amazon",     url: "https://www.amazon.com/favicon.ico" },
+    { id: "openai",     name: "OpenAI",     url: "https://openai.com/favicon.ico" }
+  ]
 };
-
-
-/* =========================================================
-   STATE
-========================================================= */
-
-let monitoring = true;
-
-let monitorTimer = null;
-
-const results = {};
-
-
-/* =========================================================
-   PING ONE TARGET
-========================================================= */
-
-async function ping(name, url) {
-
-    const node =
-        document.querySelector(
-            `#node-${name} .site-node`
-        );
-
-    const pingElement =
-        document.getElementById(
-            `ping-${name}`
-        );
-
-    const start =
-        performance.now();
-
-
-    try {
-
-        await fetch(
-            url + "?_=" + Date.now(),
-            {
-                method: "GET",
-
-                mode: "no-cors",
-
-                cache: "no-store"
-            }
-        );
-
-
-        const latency =
-            Math.round(
-                performance.now() - start
-            );
-
-
-        results[name] = latency;
-
-
-        /* Remove previous state */
-
-        node.classList.remove(
-            "offline",
-            "slow",
-            "online"
-        );
-
-
-        /* Determine latency status */
-
-        if (latency < 120) {
-
-            node.classList.add(
-                "online"
-            );
-
-        } else if (latency < 300) {
-
-            node.classList.add(
-                "slow"
-            );
-
-        } else {
-
-            node.classList.add(
-                "offline"
-            );
-        }
-
-
-        pingElement.textContent =
-            latency + " ms";
-
-
-        updateStats();
-
-
-    } catch (error) {
-
-        delete results[name];
-
-
-        node.classList.remove(
-            "online",
-            "slow"
-        );
-
-
-        node.classList.add(
-            "offline"
-        );
-
-
-        pingElement.textContent =
-            "TIMEOUT";
-
-
-        updateStats();
-    }
-}
-
-
-/* =========================================================
-   PING ALL
-========================================================= */
-
-async function pingAll() {
-
-    /*
-        Don't perform tests while paused.
-    */
-
-    if (!monitoring) {
-        return;
-    }
-
-
-    const requests =
-        Object.entries(targets)
-            .map(
-                ([name, url]) =>
-                    ping(name, url)
-            );
-
-
-    /*
-        Run all requests at the same time.
-    */
-
-    await Promise.allSettled(
-        requests
-    );
-
-
-    /*
-        Update timestamp.
-    */
-
-    document.getElementById(
-        "last-check"
-    ).textContent =
-        new Date().toLocaleTimeString(
-            [],
-            {
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit"
-            }
-        );
-}
-
-
-/* =========================================================
-   UPDATE STATISTICS
-========================================================= */
-
-function updateStats() {
-
-    const values =
-        Object.values(results);
-
-
-    const total =
-        Object.keys(targets).length;
-
-
-    const online =
-        values.length;
-
-
-    document.getElementById(
-        "online-count"
-    ).textContent =
-        `${online}/${total}`;
-
-
-    if (!values.length) {
-
-        document.getElementById(
-            "average-ping"
-        ).textContent =
-            "--";
-
-        document.getElementById(
-            "fastest-ping"
-        ).textContent =
-            "--";
-
-        return;
-    }
-
-
-    const average =
-        Math.round(
-            values.reduce(
-                (sum, value) =>
-                    sum + value,
-                0
-            ) / values.length
-        );
-
-
-    const fastest =
-        Math.min(...values);
-
-
-    document.getElementById(
-        "average-ping"
-    ).textContent =
-        average + " ms";
-
-
-    document.getElementById(
-        "fastest-ping"
-    ).textContent =
-        fastest + " ms";
-}
-
-
-/* =========================================================
-   START MONITORING
-========================================================= */
-
-function startMonitoring() {
-
-    if (monitoring) {
-        return;
-    }
-
-
-    monitoring = true;
-
-
-    const button =
-        document.getElementById(
-            "monitor-toggle"
-        );
-
-
-    const text =
-        document.getElementById(
-            "monitor-text"
-        );
-
-
-    const icon =
-        button.querySelector(
-            ".btn-icon"
-        );
-
-
-    const controls =
-        document.querySelector(
-            ".controls"
-        );
-
-
-    const live =
-        document.getElementById(
-            "live-indicator"
-        );
-
-
-    /*
-        Update button.
-    */
-
-    text.textContent =
-        "Pause";
-
-    icon.textContent =
-        "Ⅱ";
-
-
-    /*
-        Update controls.
-    */
-
-    controls.classList.remove(
-        "paused"
-    );
-
-
-    /*
-        Update live indicator.
-    */
-
-    live.innerHTML = `
-        <span class="live-dot"></span>
-        LIVE MONITORING
-    `;
-
-
-    /*
-        Immediately perform a fresh check.
-    */
-
-    pingAll();
-
-
-    /*
-        Resume automatic checks.
-    */
-
-    monitorTimer =
-        setInterval(
-            pingAll,
-            5000
-        );
-}
-
-
-/* =========================================================
-   PAUSE MONITORING
-========================================================= */
-
-function pauseMonitoring() {
-
-    monitoring = false;
-
-
-    /*
-        Stop timer.
-    */
-
-    if (monitorTimer) {
-
-        clearInterval(
-            monitorTimer
-        );
-
-        monitorTimer = null;
-    }
-
-
-    const button =
-        document.getElementById(
-            "monitor-toggle"
-        );
-
-
-    const text =
-        document.getElementById(
-            "monitor-text"
-        );
-
-
-    const icon =
-        button.querySelector(
-            ".btn-icon"
-        );
-
-
-    const controls =
-        document.querySelector(
-            ".controls"
-        );
-
-
-    const live =
-        document.getElementById(
-            "live-indicator"
-        );
-
-
-    /*
-        Update button.
-    */
-
-    text.textContent =
-        "Start";
-
-    icon.textContent =
-        "▶";
-
-
-    /*
-        Update controls.
-    */
-
-    controls.classList.add(
-        "paused"
-    );
-
-
-    /*
-        Update status.
-    */
-
-    live.innerHTML = `
-        <span class="live-dot"></span>
-        MONITORING PAUSED
-    `;
-}
-
-
-/* =========================================================
-   START / PAUSE BUTTON
-========================================================= */
-
-document
-    .getElementById(
-        "monitor-toggle"
-    )
-    .addEventListener(
-        "click",
-        () => {
-
-            if (monitoring) {
-
-                pauseMonitoring();
-
-            } else {
-
-                startMonitoring();
-
-            }
-        }
-    );
-
-
-/* =========================================================
-   INITIAL START
-========================================================= */
-
-pingAll();
-
-
-monitorTimer =
-    setInterval(
-        pingAll,
-        5000
-    );
-
 </script>
 
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app">
+  <header class="header">
+    <div>
+      <h1>Network Monitor</h1>
+      <p>Browser-side response time to popular internet services</p>
+    </div>
+    <div class="controls">
+      <button id="toggle" class="btn" type="button" aria-controls="status" aria-pressed="false">
+        <svg id="toggle-icon" viewBox="0 0 12 12" aria-hidden="true"></svg>
+        <span id="toggle-text">Pause</span>
+      </button>
+
+      <div id="status" class="status live" role="status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="status-text">Live monitoring</span>
+      </div>
+
+      <button id="theme" class="btn theme-btn" type="button" aria-label="Switch to dark mode" title="Switch theme">
+        <svg id="theme-icon" viewBox="0 0 20 20" aria-hidden="true"></svg>
+      </button>
+
+      <a id="gh" class="gh-btn" href="https://github.com/hosseinb1111/ping-monitor" target="_blank" rel="noopener noreferrer" aria-label="View source on GitHub, opens in a new tab">
+        <svg class="mark" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span>GitHub</span>
+        <svg class="ext" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4 2.5h5.5V8M9.5 2.5 2.5 9.5"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="panel" aria-labelledby="map-title">
+      <h2 id="map-title" class="sr">Network map</h2>
+
+      <svg class="map" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Your browser connected to nine services, colored by response time">
+        <defs>
+          <radialGradient id="sky" cx="50%" cy="50%" r="70%">
+            <stop offset="0%" style="stop-color: var(--sky-a)"/>
+            <stop offset="100%" style="stop-color: var(--sky-b)"/>
+          </radialGradient>
+        </defs>
+        <rect class="sky" width="1200" height="700"/>
+
+        <g>
+          <line class="link" x1="600" y1="303" x2="600" y2="108"/>
+          <line class="link" x1="555" y1="330" x2="258" y2="150"/>
+          <line class="link" x1="555" y1="370" x2="258" y2="550"/>
+          <line class="link" x1="645" y1="330" x2="942" y2="150"/>
+          <line class="link" x1="645" y1="370" x2="942" y2="550"/>
+          <line class="link" x1="553" y1="350" x2="188" y2="350"/>
+          <line class="link" x1="647" y1="350" x2="1012" y2="350"/>
+          <line class="link" x1="580" y1="315" x2="420" y2="108"/>
+          <line class="link" x1="620" y1="315" x2="780" y2="108"/>
+          <line class="link" x1="580" y1="385" x2="420" y2="592"/>
+          <line class="link" x1="620" y1="385" x2="780" y2="592"/>
+        </g>
+
+        <g>
+          <line class="link-live" x1="600" y1="303" x2="600" y2="108"/>
+          <line class="link-live" x1="555" y1="330" x2="258" y2="150"/>
+          <line class="link-live" x1="645" y1="330" x2="942" y2="150"/>
+          <line class="link-live" x1="555" y1="370" x2="258" y2="550"/>
+          <line class="link-live" x1="645" y1="370" x2="942" y2="550"/>
+        </g>
+
+        <g class="packet-group">
+          <circle class="packet" r="4"><animateMotion dur="1.4s" repeatCount="indefinite" path="M600 303 L600 108"/></circle>
+          <circle class="packet" r="4"><animateMotion dur="1.7s" repeatCount="indefinite" path="M555 330 L258 150"/></circle>
+          <circle class="packet" r="4"><animateMotion dur="1.9s" repeatCount="indefinite" path="M645 330 L942 150"/></circle>
+          <circle class="packet" r="4"><animateMotion dur="2.1s" repeatCount="indefinite" path="M555 370 L258 550"/></circle>
+          <circle class="packet" r="4"><animateMotion dur="2.2s" repeatCount="indefinite" path="M645 370 L942 550"/></circle>
+        </g>
+
+        <circle class="you-ring" cx="600" cy="350" r="66"/>
+        <circle class="you-node" cx="600" cy="350" r="47"/>
+        <text class="you-label" x="600" y="347">YOU</text>
+        <text class="you-sub" x="600" y="366">BROWSER</text>
+
+        <g id="nodes"></g>
+      </svg>
+
+      <div class="bar">
+        <div class="legend" aria-hidden="true">
+          <span class="healthy"><i></i>Healthy, under 120 ms</span>
+          <span class="slow"><i></i>Slow, 120 ms or more</span>
+          <span class="offline"><i></i>Offline, no response</span>
+        </div>
+        <span class="note">Updates every 5 seconds</span>
+      </div>
+
+      <dl class="stats">
+        <div class="stat"><dt>Online</dt><dd id="online">--</dd></div>
+        <div class="stat"><dt>Average</dt><dd id="average">--</dd></div>
+        <div class="stat"><dt>Fastest</dt><dd id="fastest">--</dd></div>
+        <div class="stat"><dt>Last check</dt><dd id="last">--</dd></div>
+      </dl>
+
+      <details class="details">
+        <summary>Service details</summary>
+        <table>
+          <thead><tr><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Response</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </details>
+    </section>
+  </main>
+
+  <div id="announce" class="sr" aria-live="polite"></div>
+
+  <footer class="footer">
+    <span>Created with</span>
+    <span role="img" aria-label="love">❤️</span>
+    <span>&amp;</span>
+    <span role="img" aria-label="coffee">☕</span>
+    <span>by</span>
+    <span class="credit">Hossein Seyed Bagheri</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var CFG = window.MONITOR;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var root = document.documentElement;
+
+  /* ---------- Theme: system by default, user choice remembered ---------- */
+  var THEME_KEY = "nm-theme";
+  var themeBtn = document.getElementById("theme");
+  var themeIcon = document.getElementById("theme-icon");
+  var ICON_MOON = '<path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7z"/>';
+  var ICON_SUN = '<circle cx="10" cy="10" r="3.6"/><path d="M10 2.2v2M10 15.8v2M2.2 10h2M15.8 10h2M4.4 4.4l1.4 1.4M14.2 14.2l1.4 1.4M4.4 15.6l1.4-1.4M14.2 5.8l1.4-1.4"/>';
+
+  function effectiveTheme() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function paintTheme() {
+    var t = effectiveTheme();
+    // Icon shows the theme you would switch to.
+    themeIcon.innerHTML = t === "dark" ? ICON_SUN : ICON_MOON;
+    var next = t === "dark" ? "light" : "dark";
+    themeBtn.setAttribute("aria-label", "Switch to " + next + " mode");
+    themeBtn.setAttribute("title", "Switch to " + next + " mode");
+  }
+
+  function setTheme(value) {
+    if (value) root.setAttribute("data-theme", value);
+    else root.removeAttribute("data-theme");
+    try {
+      if (value) localStorage.setItem(THEME_KEY, value);
+      else localStorage.removeItem(THEME_KEY);
+    } catch (e) { /* storage may be blocked; the choice still applies for this page */ }
+    paintTheme();
+  }
+
+  try {
+    var saved = localStorage.getItem(THEME_KEY);
+    if (saved === "dark" || saved === "light") root.setAttribute("data-theme", saved);
+  } catch (e) { /* ignore */ }
+
+  themeBtn.addEventListener("click", function () {
+    setTheme(effectiveTheme() === "dark" ? "light" : "dark");
+  });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paintTheme);
+  paintTheme();
+
+  /* ---------- Build nodes and table rows from config ---------- */
+  var POS = [
+    [600, 70], [220, 120], [220, 580], [980, 120], [980, 580],
+    [420, 70], [780, 70], [420, 630], [780, 630]
+  ];
+  var LABEL = { healthy: "Healthy", slow: "Slow", offline: "Offline" };
+
+  function $(id) { return document.getElementById(id); }
+  function svgEl(name, attrs, text) {
+    var e = document.createElementNS(SVGNS, name);
+    Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  var nodesG = $("nodes"), rowsEl = $("rows"), nodes = {};
+  CFG.targets.forEach(function (t, i) {
+    var x = POS[i][0], y = POS[i][1];
+    var g = svgEl("g", { id: "node-" + t.id });
+    var circle = svgEl("circle", { class: "site-node", cx: x, cy: y, r: 38, role: "img", "aria-label": t.name + ": waiting" });
+    var name = svgEl("text", { class: "site-name", x: x, y: y - 4 }, t.name);
+    var ping = svgEl("text", { class: "site-ping", x: x, y: y + 14 }, "--");
+    g.appendChild(circle); g.appendChild(name); g.appendChild(ping);
+    nodesG.appendChild(g);
+    nodes[t.id] = { name: t.name, circle: circle, ping: ping, state: null, ms: null };
+
+    var tr = document.createElement("tr");
+    var c1 = document.createElement("td"); c1.textContent = t.name;
+    var c2 = document.createElement("td"); c2.id = "st-" + t.id; c2.textContent = "Waiting";
+    var c3 = document.createElement("td"); c3.id = "rt-" + t.id; c3.textContent = "--";
+    tr.appendChild(c1); tr.appendChild(c2); tr.appendChild(c3);
+    rowsEl.appendChild(tr);
+  });
+
+  /* ---------- Classification ----------
+     Answer under healthyBelowMs: healthy. Answer at or above it: slow.
+     No answer (timeout or error): offline. */
+  function stateFor(ms) {
+    if (ms == null) return "offline";
+    return ms < CFG.healthyBelowMs ? "healthy" : "slow";
+  }
+
+  function setNode(id, ms) {
+    var n = nodes[id];
+    var state = stateFor(ms);
+    var text = ms == null ? "no response" : ms + " ms";
+
+    n.circle.setAttribute("class", "site-node " + state);
+    n.ping.setAttribute("class", "site-ping " + state);
+    n.ping.textContent = ms == null ? "timeout" : ms + " ms";
+    n.circle.setAttribute("aria-label", n.name + ": " + LABEL[state] + ", " + text);
+
+    $("st-" + id).textContent = LABEL[state];
+    $("rt-" + id).textContent = text;
+
+    // Announce real state changes only, not every refresh.
+    if (n.state !== null && n.state !== state) {
+      $("announce").textContent = n.name + " is now " + LABEL[state].toLowerCase() + ".";
+    }
+    n.state = state;
+    n.ms = ms;
+  }
+
+  function updateSummary() {
+    var total = CFG.targets.length;
+    var values = CFG.targets.map(function (t) { return nodes[t.id].ms; })
+      .filter(function (v) { return typeof v === "number"; });
+
+    $("online").textContent = values.length + " of " + total;
+    if (!values.length) {
+      $("average").textContent = "--";
+      $("fastest").textContent = "--";
+      return;
+    }
+    var avg = Math.round(values.reduce(function (a, b) { return a + b; }, 0) / values.length);
+    $("average").textContent = avg + " ms";
+    $("fastest").textContent = Math.min.apply(null, values) + " ms";
+  }
+
+  /* ---------- Probing ----------
+     Limitation: this times a small public file request, not an ICMP ping. It includes
+     DNS, TLS, and transfer time. Read the numbers as a rough guide to responsiveness. */
+  function probe(t) {
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, CFG.timeoutMs) : null;
+    var start = performance.now();
+    var sep = t.url.indexOf("?") === -1 ? "?" : "&";
+
+    return fetch(t.url + sep + "_=" + Date.now(), {
+      method: "GET", mode: "no-cors", cache: "no-store", credentials: "omit",
+      signal: controller ? controller.signal : undefined
+    }).then(function () {
+      return Math.max(1, Math.round(performance.now() - start));
+    }).catch(function () {
+      return null;
+    }).finally(function () {
+      if (timer) clearTimeout(timer);
+    });
+  }
+
+  var running = false;
+  function refresh() {
+    if (running) return;            // never overlap cycles
+    running = true;
+    Promise.all(CFG.targets.map(function (t) {
+      return probe(t).then(function (ms) { setNode(t.id, ms); });
+    })).then(function () {
+      updateSummary();
+      $("last").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }).finally(function () { running = false; });
+  }
+
+  /* ---------- Pause, resume, and background tabs ---------- */
+  var timer = null, monitoring = false;
+  var toggle = $("toggle"), toggleIcon = $("toggle-icon"), toggleText = $("toggle-text");
+  var status = $("status"), statusText = $("status-text");
+
+  function renderControls() {
+    // Fixed path strings only; nothing from config or the network reaches innerHTML.
+    toggleIcon.innerHTML = monitoring
+      ? '<rect x="2" y="1" width="3" height="10" rx="1"/><rect x="7" y="1" width="3" height="10" rx="1"/>'
+      : '<path d="M3 1.5v9l7.5-4.5z"/>';
+    toggleText.textContent = monitoring ? "Pause" : "Resume";
+    toggle.setAttribute("aria-pressed", String(!monitoring));
+    status.className = "status " + (monitoring ? "live" : "paused");
+    statusText.textContent = monitoring ? "Live monitoring" : "Monitoring paused";
+  }
+
+  function start() {
+    if (monitoring) return;
+    monitoring = true;
+    renderControls();
+    refresh();
+    timer = setInterval(refresh, CFG.intervalMs);
+  }
+
+  function stop() {
+    monitoring = false;
+    if (timer) { clearInterval(timer); timer = null; }
+    renderControls();
+  }
+
+  toggle.addEventListener("click", function () { monitoring ? stop() : start(); });
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      if (timer) { clearInterval(timer); timer = null; }
+    } else if (monitoring) {
+      refresh();
+      timer = setInterval(refresh, CFG.intervalMs);
+    }
+  });
+
+  start();
+})();
+</script>
 </body>
 </html>
